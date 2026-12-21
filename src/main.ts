@@ -276,13 +276,22 @@ function create(this: Phaser.Scene, platform: GamePlatform) {
 
   function commit(next: Garden, message = () => '') {
     if (next === garden) return
-    if (analytics && areas.some(area => !isAreaUnlocked(garden, area) && isAreaUnlocked(next, area))) {
-      analytics.track('area_unlocked')
+    if (areas.some(area => !isAreaUnlocked(garden, area) && isAreaUnlocked(next, area))) {
+      analytics?.track('area_unlocked')
+      platform.trackEvent?.('area_unlocked')
     }
-    if (garden.onboarding === 'squish' && next.onboarding === 'done') analytics?.track('onboarding_done')
+    if (garden.onboarding !== next.onboarding) {
+      platform.trackEvent?.('tutorial_step', { step: next.onboarding })
+    }
+    if (garden.onboarding === 'squish' && next.onboarding === 'done') {
+      analytics?.track('onboarding_done')
+      platform.trackEvent?.('onboarding_done')
+      message = () => text.onboardingDone
+    }
     const discoveryIndex = garden.area === next.area
       ? next.discovered.findIndex((mask, index) => !!mask && !garden.discovered[index]) : -1
     if (discoveryIndex !== -1) {
+      platform.trackEvent?.('level_discovered', { level: discoveryIndex + 1, area: next.area })
       discoveredLevel = discoveryIndex + 1
       discoveryUntil = Date.now() + 3200
       discovery.hidden = false
@@ -296,6 +305,7 @@ function create(this: Phaser.Scene, platform: GamePlatform) {
   document.querySelector('#onboarding-skip')!.addEventListener('click', () => {
     if (!active || garden.onboarding === 'done' || garden.onboarding === 'skipped') return
     analytics?.track('onboarding_skipped')
+    platform.trackEvent?.('onboarding_skipped', { step: garden.onboarding })
     commit({ ...garden, onboarding: 'skipped' })
     button.focus({ preventScroll: true })
   })
@@ -395,6 +405,7 @@ function create(this: Phaser.Scene, platform: GamePlatform) {
     const mergeCombo = combo
     const next = garden.onboarding === 'merge' ? { ...result.garden, onboarding: 'squish' as const } : result.garden
     analytics?.track('first_merge')
+    platform.trackEvent?.('first_merge', { level: combinedLevel })
     commit(next, () => `${text.merge(combinedLevel)} ${text.names[garden.area][combinedLevel - 1]}${mergeCombo > 1 ? ` · ${text.combo(mergeCombo)}` : ''}`)
     motion.merge(from, to, level, originals, text.coinGain(formatNumber(result.reward)), combo)
     updateEconomy()
@@ -430,6 +441,7 @@ function create(this: Phaser.Scene, platform: GamePlatform) {
     if (rarity !== 'normal') {
       audio.jingle('rare')
       analytics?.track('first_rare')
+      platform.trackEvent?.('first_rare', { rarity })
     }
   }
   button.addEventListener('click', () => reveal('steamer'))

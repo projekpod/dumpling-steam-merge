@@ -28,6 +28,9 @@ interface PlaygamaBridge {
     get(keys: string[], tryParseJson: false): Promise<unknown>
     set(key: string, value: string): Promise<void>
   }
+  analytics?: {
+    send(name: string, data?: Record<string, string | number>): unknown
+  }
 }
 
 declare global {
@@ -128,9 +131,17 @@ function createAdapter(bridge: PlaygamaBridge, storage: SaveStore): GamePlatform
     }
   }
 
+  const sentEvents = new Set<string>()
   return {
     ...ads,
     storage,
+    trackEvent(name, data) {
+      // Milestones only, once per session; analytics must never interrupt play.
+      const key = data ? `${name}:${Object.values(data).join(':')}` : name
+      if (sentEvents.has(key)) return
+      sentEvents.add(key)
+      try { void Promise.resolve(bridge.analytics?.send(name, data)).catch(() => {}) } catch { /* ignore */ }
+    },
     loadingStart() {},
     loadingStop: () => void send('game_ready'),
     gameplayStart: () => void send('gameplay_started'),

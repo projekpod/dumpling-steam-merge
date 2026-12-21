@@ -758,6 +758,11 @@ body { user-select: none; -webkit-user-select: none; }
 }
 
 #spawn { position: relative; }
+.game[data-onboarding='tap'] #spawn { animation: guide-pulse 1.5s ease-in-out infinite; }
+@keyframes guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 #bb8eb180; }
+  50% { box-shadow: 0 0 0 9px #bb8eb100; }
+}
 #onboarding-steamer, #onboarding-board {
   position: absolute;
   z-index: 2;

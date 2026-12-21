@@ -11,6 +11,7 @@ export interface GamePlatform {
   gameplayStop(): void
   onMute(callback: (muted: boolean) => void): void
   requestAd(kind: AdKind, onEvent: (event: AdEvent) => void): Promise<boolean>
+  trackEvent?(name: string, data?: Record<string, string | number>): void
 }
 
 export function localStore(prefix = ''): SaveStore {
